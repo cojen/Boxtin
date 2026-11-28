@@ -228,8 +228,11 @@ public class SecurityAgentTest {
         assertEquals(2, fake.mAdded.size());
         assertEquals(1, fake.mRemoved.size());
         assertTrue(fake.mAdded.contains(fake.mRemoved.get(0)));
-        assertEquals(1, fake.mRetransformed.size());
-        assertEquals(java.lang.invoke.MethodHandles.Lookup.class, fake.mRetransformed.get(0));
+
+        assertEquals(3, fake.mRetransformed.size());
+        assertTrue(fake.mRetransformed.contains(java.lang.invoke.MethodHandles.Lookup.class));
+        assertTrue(fake.mRetransformed.contains(Thread.class));
+        assertTrue(fake.mRetransformed.contains(java.util.concurrent.ForkJoinWorkerThread.class));
     }
 
     static class FakeInstrumentation implements Instrumentation {

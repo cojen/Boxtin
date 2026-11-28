@@ -356,6 +356,42 @@ final class ClassFileProcessor {
         storeReplacement(method.attrOffset, method);
     }
 
+    /**
+     * Transforms the Thread.run method such that SecurityAgent.checkRun is called first. The
+     * run method must not be overloaded, or else too many methods are transformed.
+     */
+    public byte[] transformThreadRun() throws IOException, ClassFormatException {
+        forAllMethods(name -> name.equals("run"),
+                      this::insertThreadRunTransform);
+
+        return redefine();
+    }
+
+    private void insertThreadRunTransform(CodeAttr method)
+        throws IOException, ClassFormatException
+    {
+        ConstantPool cp = mConstantPool;
+
+        // Require 7 bytes to encode the transform operation.
+        method.prepareForModification(cp, mThisClassIndex, cp.buffer(), 7, 0);
+
+        C_Class agentClass = cp.addClass(SecurityAgent.class);
+        C_MemberRef ref = cp.addMethodRef(agentClass, "checkRun",
+                                          "(Ljava/lang/Thread;Ljava/lang/Class;)V");
+
+        byte[] buffer = method.codeEncoder.buffer();
+
+        int offset = 0;
+        buffer[offset++] = ALOAD_0;
+        buffer[offset++] = LDC_W;
+        encodeShortBE(buffer, offset, mThisClassIndex); offset += 2;
+        buffer[offset++] = INVOKESTATIC;
+        encodeShortBE(buffer, offset, ref.mIndex); offset += 2;
+        method.stackPushPop(2);
+
+        storeReplacement(method.attrOffset, method);
+    }
+
     private static interface MethodConsumer {
         void accept(CodeAttr method) throws IOException;
     }

@@ -29,7 +29,11 @@ import java.lang.reflect.InvocationTargetException;
 
 import java.security.ProtectionDomain;
 
+import java.util.EnumSet;
+import java.util.Iterator;
 import java.util.Map;
+
+import java.util.concurrent.ForkJoinWorkerThread;
 
 /**
  * The {@code SecurityAgent} is an instrumentation agent which transforms classes such that
@@ -214,9 +218,9 @@ public final class SecurityAgent {
         inst.addTransformer(redefiner, true);
 
         try {
-            // Transform the defineHiddenClass methods in order for them to apply transforms to
-            // hidden classes. See Redefiner.transform.
-            inst.retransformClasses(MethodHandles.Lookup.class);
+            // Transform a few JDK classes. See Redefiner.transform.
+            inst.retransformClasses(MethodHandles.Lookup.class,
+                                    Thread.class, ForkJoinWorkerThread.class);
         } catch (UnmodifiableClassException e) {
             logException(e);
         }
@@ -289,6 +293,15 @@ public final class SecurityAgent {
                     // redefine the defineHiddenClass methods to directly call into the
                     // SecurityAgent, which can then transform it.
                     return ClassFileProcessor.begin(classBuffer).transformHiddenClassCreation();
+                }
+
+                if ("java/lang/Thread".equals(className) ||
+                    "java/util/concurrent/ForkJoinWorkerThread".equals(className))
+                {
+                    // Insert a call to checkRun, to prevent calling run on a running thread.
+                    // This only detects problems when using the standard thread pools. Custom
+                    // thread pools won't be checked, and so they'll need an explicit check.
+                    return ClassFileProcessor.begin(classBuffer).transformThreadRun();
                 }
             } catch (Throwable ex) {
                 return transformFailure(ex, className, classBuffer);
@@ -386,6 +399,64 @@ public final class SecurityAgent {
      */
     public static byte[] transformHiddenClass(MethodHandles.Lookup lookup, byte[] classBuffer) {
         return Proxy.transformHiddenClass(lookup, classBuffer);
+    }
+
+    /**
+     * Is called by a modified Thread.run method.
+     *
+     * Note: Must be public because it needs to be accessed from the Thread class.
+     *
+     * @hidden
+     * @throws SecurityException if the run method cannot be called because the thread is running
+     */
+    public static void checkRun(Thread thread, Class<?> caller) {
+        Thread.State state = thread.getState();
+
+        if (state == Thread.State.NEW || state == Thread.State.TERMINATED || thread.isVirtual()) {
+            // Allowed.
+            return;
+        }
+
+        StackWalker walker = StackWalker.getInstance
+            (EnumSet.of(StackWalker.Option.RETAIN_CLASS_REFERENCE,
+                        StackWalker.Option.SHOW_HIDDEN_FRAMES), 4);
+
+        boolean result = walker.walk(s -> {
+            Iterator<StackWalker.StackFrame> it = s.iterator();
+
+            StackWalker.StackFrame frame;
+
+            do {
+                frame = it.next();
+            } while (it.hasNext() &&
+                     (!frame.getMethodName().equals("run") || frame.getDeclaringClass() != caller));
+
+            Class<?> prev = caller;
+
+            // Every frame below must be a run call of the thread's own class chain.
+            while (it.hasNext()) {
+                frame = it.next();
+                Class<?> c = frame.getDeclaringClass();
+                if (!frame.getMethodName().equals("run") ||
+                    c == prev || !prev.isAssignableFrom(c) ||
+                    !c.isAssignableFrom(thread.getClass()))
+                {
+                    return false;
+                }
+                prev = c;
+            }
+
+            try {
+                // Bottom frame must be the thread's own entry.
+                return prev == thread.getClass().getMethod("run").getDeclaringClass();
+            } catch (NoSuchMethodException e) {
+                return false;
+            }
+        });
+
+        if (!result) {
+            throw new SecurityException();
+        }
     }
 
     /**

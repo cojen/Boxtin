@@ -1,6 +1,10 @@
 Changelog
 =========
 
+v1.1.0
+------
+* Deny calling run on a thread in a standard thread pool which is already running.
+
 v1.0.3 (2026-11-26)
 ------
 * Fixed a failure to transform a hidden class from halting the JVM.
