@@ -124,6 +124,8 @@ The JVM doesn't pass hidden classes to instrumentation agents, and so this would
 
 ### Thread double starting
 
+_Starting with version 1.1.0_
+
 The Thread class has a flawed design because it implements the `Runnable` interface. This allows threads to be started again via direct invocation of the run method, which leads to unpredictable behavior. A plugin which is running from a thread pool can obtain the current thread, and then start new threads which enter the thread pool code itself. Ideally, all `Runnable` instances and all `Thread` subclasses should prevent double invocation of the run method, but this is seldom done in practice. It should be noted that virtual threads aren't affected by this design flaw because the run method on a virtual thread always does nothing.
 
 The standard `ThreadPoolExecutor` and `ForkJoinPool` classes don't check if the run method has already been called, and so it's possible for a malicious plugin to corrupt the pool's internal state. Denying access to the current thread could prevent the problem, but this might be too restrictive. Accessing the current thread is usually perfectly fine. Instead, Boxtin transforms the `Thread` and `ForkJoinWorkerThread` run methods to check for a double start. It examines the call stack and throws a `SecurityException` if the pattern doesn't match a valid use case.
