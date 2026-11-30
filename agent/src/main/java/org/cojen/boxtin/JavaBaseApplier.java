@@ -480,8 +480,16 @@ final class JavaBaseApplier implements RulesApplier {
             .forClass("MulticastSocket")
             .denyAllConstructors()
 
+            // Only need to block methods for obtaining instances. All of the methods for
+            // obtaining instances via other classes are denied by other rules. Denying all
+            // methods is simpler, but then checks for common methods like "getName" end up
+            // getting created everywhere.
             .forClass("NetworkInterface")
-            .denyAll()
+            .denyMethod("getByIndex")
+            .denyMethod("getByInetAddress")
+            .denyMethod("getByName")
+            .denyMethod("getNetworkInterfaces")
+            .denyMethod("networkInterfaces")
 
             .forClass("ProxySelector")
             .denyAllConstructors()
