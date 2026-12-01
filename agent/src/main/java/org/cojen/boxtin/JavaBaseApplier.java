@@ -154,9 +154,9 @@ final class JavaBaseApplier implements RulesApplier {
             .denyMethod("readUnshared")
             .denyMethod("setObjectInputFilter")
 
+            // Deny constructing ObjectOutputStream because it can expose private object data.
             .forClass("ObjectOutputStream")
             .denyAllConstructors()
-            .allowVariant("Ljava/io/OutputStream;")
             .denyMethod("enableReplaceObject")
             .denyMethod("writeUnshared")
 
