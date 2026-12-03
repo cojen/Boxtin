@@ -4,6 +4,7 @@ Changelog
 v1.1.0
 ------
 * Deny calling run on a thread in a standard thread pool which is already running.
+* Fully deny constructing ObjectOutputStream instances because it can expose private object data.
 
 v1.0.3 (2026-11-26)
 ------
