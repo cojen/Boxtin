@@ -123,7 +123,7 @@ The JVM doesn't pass hidden classes to instrumentation agents, and so this would
 
 ### Thread double starting
 
-_Starting with version 1.1.0_
+_Introduced in version 1.1.0_
 
 The `Thread` class has a flawed design because it implements the `Runnable` interface. This allows threads to be started again via direct invocation of the `run` method, which leads to unpredictable behavior. A plugin which is running from a thread pool can obtain the current thread, and then start new threads which enter the thread pool code itself. Ideally, the `Thread` class and all subclasses should prevent double invocation of the run method, but this is seldom done in practice. It should be noted that virtual threads aren't affected by this design flaw because the run method on a virtual thread always does nothing.
 
