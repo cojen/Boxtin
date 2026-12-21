@@ -6,12 +6,12 @@
   <artifactId>boxtin</artifactId>
   <packaging>jar</packaging>
   <name>Boxtin</name>
-  <version>1.1.0</version>
+  <version>1.1.1</version>
 
   <parent>
     <groupId>org.cojen</groupId>
     <artifactId>boxtin-parent</artifactId>
-    <version>1.1.0</version>
+    <version>1.1.1</version>
   </parent>
 
   <description>
@@ -77,7 +77,7 @@
     <dependency>
       <groupId>org.cojen</groupId>
       <artifactId>cojen-maker</artifactId>
-      <version>[2.7,)</version>
+      <version>[2.9,)</version>
       <scope>test</scope>
     </dependency>
     <dependency>

@@ -1,6 +1,9 @@
 Changelog
 =========
 
+v1.1.1
+------
+
 v1.1.0 (2026-12-20)
 ------
 * Deny calling run on a thread in a standard thread pool which is already running.
